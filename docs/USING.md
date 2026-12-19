@@ -15,6 +15,11 @@ The same guide is inside the app: Settings → How to use.
   **Enter** shows it at once, **Shift+Enter** adds it to the service.
 - A wireless presenter clicker works for next and back.
 
+## Reading on in the Bible
+**Show now** on a Bible verse (from search or the Bible box) opens the whole chapter at that verse: **Next** and
+**Back** (or the arrow keys, or a clicker) go verse by verse and carry on into the next or previous chapter.
+A reading in the order of service stays as planned; click **Read on** above its slides to continue past it.
+
 ## Songs
 If it is in the hymn book, add it as a Hymn. Otherwise **Song → New song**, paste the words, leave an empty
 line between slides, and start a slide with `Chorus` or `Verse 2` to name it. It stays in the library.

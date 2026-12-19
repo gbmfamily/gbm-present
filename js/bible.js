@@ -200,7 +200,7 @@ export function bibleSlides(packs2, ref, opts = {}) {
         sub = main.abbr + ' · ' + second.abbr;
       }
     }
-    return { kind: 'bible', label: g[0].c + ':' + g[0].v + (g.length > 1 ? '–' + g[g.length - 1].v : ''), blocks, footer, kicker, sub, credit, stack: !!opts.stack };
+    return { kind: 'bible', c: g[0].c, v1: g[0].v, v2: g[g.length - 1].v, label: g[0].c + ':' + g[0].v + (g.length > 1 ? '–' + g[g.length - 1].v : ''), blocks, footer, kicker, sub, credit, stack: !!opts.stack };
   });
 }
 
@@ -237,4 +237,21 @@ export async function searchVerses(id, q, limit = 6) {
     const ref = { book: r.b, segs: [{ c: r.c, v1: r.v, v2: r.v }] };
     return { ref, text: p.books[r.b].chapters[r.c - 1][r.v - 1], label: refLabel(p, ref, [{ c: r.c, v: r.v }]) };
   });
+}
+
+// ---------- reading on: a whole chapter, and the chapter before or after ----------
+// For “Show now” a reading opens as its whole chapter, starting at the verse asked for, so Next and
+// Back move verse by verse and on into the next or previous chapter.
+export async function chapterOf(item, dir = 0) {
+  const ref = parseRef(item.ref);
+  const p = ref && await getPack(item.version);
+  if (!ref || !p) return null;
+  let b = ref.book, c = (dir < 0 ? ref.segs[0].c : ref.segs[ref.segs.length - 1].c) + dir;
+  const chs = (i) => (p.books[i] && p.books[i].chapters.length) || 0;
+  while (c < 1 || c > chs(b)) {
+    if (c < 1) { do { b--; } while (b >= 0 && !chs(b)); if (b < 0) return null; c = chs(b); }
+    else { do { b++; } while (b < p.books.length && !chs(b)); if (b >= p.books.length) return null; c = 1; }
+  }
+  const first = dir === 0 && !ref.chapterOnly ? { c: ref.segs[0].c, v: ref.segs[0].v1 } : null;
+  return { item: { ...item, ref: canonicalRef({ book: b, segs: [{ c }], chapterOnly: true }), reading: true }, start: first };
 }

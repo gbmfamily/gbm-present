@@ -484,6 +484,11 @@ export async function itemTools(box, item, index) {
     const p = el('select', { onchange: () => update({ parallel: p.value }) }, opt('', '—'), bibles.map(b => opt(b.id, b.abbr)));
     p.value = item.parallel || '';
     box.append(el('label', {}, 'Bible', v), el('label', {}, 'With', p));
+    if (!item.reading) box.append(el('button', { type: 'button', title: 'Show the whole chapter from here, to read on verse by verse', onclick: () => {
+      const live = app.live && app.live.item === item ? app.live.slide : null;
+      showNow(live && live.c ? { ...item, ref: item.ref.replace(/\s+[\d:,–-]+$/, '') + ' ' + live.c + ':' + live.v1 } : item);
+    } }, iconEl('bible', 15), 'Read on'));
+    else box.append(el('span', { class: 'help', text: 'Reading on: Next and Back go verse by verse into the next chapter.' }));
   }
   if (['hymn', 'bible', 'song', 'text', 'announce', 'countdown'].includes(item.type)) {
     const b = el('button', { type: 'button', title: 'Use a picture behind this item only', onclick: async () => {

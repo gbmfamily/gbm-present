@@ -12,7 +12,7 @@ import { TYPES, itemTitle, itemSlides, armCountdown, slidePlainText } from './it
 import * as D from './dialogs.js';
 import * as S from './settings.js';
 
-export const VERSION = '1.2.1';
+export const VERSION = '1.3.0';
 
 export const DEFAULT_SETTINGS = {
   theme: { ...DEFAULT_THEME },
@@ -179,6 +179,15 @@ export async function replaceItem(i, it) {
 }
 
 export async function showNow(it) {
+  if (it.type === 'bible' && !it.reading) {
+    const ch = await D2.chapterOf(it);
+    if (ch) {
+      const slides = await itemSlides(ch.item, app.settings);
+      const at = ch.start ? Math.max(0, slides.findIndex(s => s.c === ch.start.c && s.v1 <= ch.start.v && ch.start.v <= s.v2)) : 0;
+      await setView(ch.item, -1);
+      return goLive(ch.item, -1, at);
+    }
+  }
   await setView(it, -1);
   await goLive(it, -1, 0);
 }
@@ -299,6 +308,13 @@ export async function step(dir) {
   const L = app.live;
   const ni = L.i + dir;
   if (ni >= 0 && ni < L.slides.length) return goLive(L.item, L.index, ni);
+  if (L.index < 0 && L.item.type === 'bible' && L.item.reading) {   // read on into the next or previous chapter
+    const ch = await D2.chapterOf(L.item, dir);
+    if (!ch) return;
+    const s = await itemSlides(ch.item, app.settings);
+    await setView(ch.item, -1);
+    return goLive(ch.item, -1, dir > 0 ? 0 : s.length - 1);
+  }
   if (L.index < 0) return;
   const j = nextPlanIndex(L.index, dir);
   if (j < 0) return;

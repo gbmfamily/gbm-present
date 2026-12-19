@@ -1,6 +1,6 @@
 // Keeps the app itself on this computer so it opens without internet.
 // Hymns and Bibles are saved separately (in the browser's database), not here.
-const VERSION = 'gbm-present-1.2.1';
+const VERSION = 'gbm-present-1.3.0';
 const FILES = [
   './', 'index.html', 'output.html', 'manifest.webmanifest',
   'css/app.css', 'css/output.css', 'fonts/fonts.css',
