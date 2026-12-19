@@ -10,7 +10,7 @@ import { TYPES, itemTitle, itemSlides, armCountdown, slidePlainText } from './it
 import * as D from './dialogs.js';
 import * as S from './settings.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 export const DEFAULT_SETTINGS = {
   theme: { ...DEFAULT_THEME },
@@ -440,7 +440,7 @@ async function runSearch() {
     results.push({ grp: 'Hymns', title: h.number + ' · ' + hymnTitle(h, app.settings.hymnLead), sub: (h.title && h.title[other]) || '', item: { type: 'hymn', number: h.number } });
   }
   const songs = await D.searchSongs(q, 8);
-  for (const s of songs) results.push({ grp: 'Songs', title: s.title, sub: (s.lyrics || '').split('\n').find(l => l.trim() && !/^\[?(verse|chorus)/i.test(l)) || '', item: { type: 'song', songId: s.id } });
+  for (const s of songs) results.push({ grp: 'Songs', title: (s.no ? 'S' + s.no + ' · ' : '') + s.title, sub: (s.lyrics || '').split('\n').find(l => l.trim() && !/^\[?(verse|chorus)/i.test(l)) || '', item: { type: 'song', songId: s.id } });
   sel = 0;
   box.innerHTML = '';
   if (!results.length) {

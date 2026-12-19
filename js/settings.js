@@ -46,8 +46,8 @@ async function help() {
       li(el('b', { text: '1–9' }), ' jump straight to a verse of the hymn. ', el('b', { text: 'B' }), ' black screen, ', el('b', { text: 'L' }), ' logo, ', el('b', { text: 'C' }), ' hide the words. Press the same key again to bring the words back.'),
       li('Something not planned? Press ', el('b', { text: '/' }), ' and type a hymn number, some words, a song title or a Bible reference like ', el('b', { text: 'Jn 3 16' }), ' or ', el('b', { text: 'Johanu 3:16' }), '. Enter shows it at once; Shift+Enter adds it to the service.'),
       li('The panel on the right shows exactly what is on the projector, and what comes next.')),
-    el('h4', { text: 'Choir songs' }),
-    el('p', { class: 'help', text: 'If the choir sings from the hymn book, add it as a hymn. Otherwise use Song → New song and paste the words once; it stays in the song library for next time.' }),
+    el('h4', { text: 'Songs' }),
+    el('p', { class: 'help', text: 'If the choir sings from the hymn book, add it as a hymn. Otherwise use Song → New song and paste the words once, with the author if you know it. Every song gets a number (S1, S2 …): search S12 to find it. Songs stay on this laptop. To share them with another media team, use Song → Share songs… → Export, and send the file; they click Import. When they import, songs they already have are found, and they choose Keep mine, Take theirs or Keep both.' }),
     el('h4', { text: 'Stage screen and livestream' }),
     el('p', { class: 'help', text: 'Stage opens a screen for the choir or preacher with the words, what is next, the time, and any message you type under the live picture. Livestream opens words along the bottom for OBS.' }));
 }

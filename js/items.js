@@ -62,7 +62,7 @@ export async function itemTitle(it, settings) {
       const v = p ? versesFor(p, ref) : [];
       return (p ? refLabel(p, ref, v) : it.ref) + ' · ' + (it.version || '').toUpperCase() + (it.parallel ? ' + ' + it.parallel.toUpperCase() : '');
     }
-    case 'song': { const s = await db.get('songs', it.songId); return s ? s.title : 'Song (missing)'; }
+    case 'song': { const s = await db.get('songs', it.songId); return s ? s.title + (s.no ? ' · S' + s.no : '') : 'Song (missing)'; }
     case 'text': return it.title || (it.body || '').split('\n')[0] || 'Text';
     case 'media': return it.name || 'Picture or video';
     case 'announce': return 'Announcements (' + (it.events || []).length + ')';
@@ -95,8 +95,10 @@ export async function itemSlides(it, settings) {
       const s = await db.get('songs', it.songId);
       if (!s) return [];
       const parts = parseLyrics(s.lyrics, s.repeatChorus);
-      const out = parts.map(p => ({ kind: 'text', label: p.label, blocks: [{ lines: p.lines }], footer: settings.songFooter === false ? '' : s.title, kicker: settings.songFooter === false ? '' : s.title, sub: p.label }));
-      if (s.credit) out.forEach(x => { x.credit = s.credit; });
+      const head = (s.no ? 'S' + s.no + ' · ' : '') + s.title;
+      const out = parts.map(p => ({ kind: 'text', label: p.label, blocks: [{ lines: p.lines }], footer: settings.songFooter === false ? '' : head, kicker: settings.songFooter === false ? '' : head, sub: p.label }));
+      const credit = [s.author, s.credit].filter(Boolean).join(' · ');
+      if (credit) out.forEach(x => { x.credit = credit; });
       return tag(out);
     }
     case 'text': {

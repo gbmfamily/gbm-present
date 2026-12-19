@@ -15,9 +15,15 @@ The same guide is inside the app: Settings → How to use.
   **Enter** shows it at once, **Shift+Enter** adds it to the service.
 - A wireless presenter clicker works for next and back.
 
-## Choir songs
+## Songs
 If it is in the hymn book, add it as a Hymn. Otherwise **Song → New song**, paste the words, leave an empty
 line between slides, and start a slide with `Chorus` or `Verse 2` to name it. It stays in the library.
+Each song has a number (S1, S2 …) and an author if you know it: search `S12` to find it.
+
+**Sharing songs with another team:** Song → **Share songs…** → tick the songs → **Export**, and send the
+`.gbmsongs` file (WhatsApp, flash drive). They open Song → Share songs… → **Import a song file**. New songs
+are added. A song they already have in another form is listed: **Keep mine**, **Take theirs** (keeps their
+number, so their services still work) or **Keep both**. Songs are not put on the website.
 
 ## Stage screen and livestream
 - **Stage**: words, what is next, the clock, and any message typed under the live picture (for the choir or preacher).

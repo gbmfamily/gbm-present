@@ -1,11 +1,17 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "installed": [
     {
       "version": "1.0.0",
       "title": "The whole app",
       "installedAt": "2026-12-19T12:26:30.317Z",
       "files": 64
+    },
+    {
+      "version": "1.1.0",
+      "title": "Update 1.1.0",
+      "installedAt": "2026-12-19T12:57:23.333Z",
+      "files": 7
     }
   ]
 }

@@ -217,3 +217,11 @@ ol.help li, ul.help li { margin-bottom: 4px; }
   .brand span { display: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 }
+
+/* Song numbers and the import merge list */
+.list .li .t .no { display: inline-block; min-width: 34px; margin-right: 8px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--c-song) 22%, transparent); color: var(--c-song); font: 700 12px/1.6 'Barlow Condensed', sans-serif; text-align: center; letter-spacing: .02em; }
+.merge { display: grid; gap: 8px; }
+.merge .mrow { display: grid; grid-template-columns: 1fr 1fr 250px; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raise); }
+.merge .side b { display: block; font-size: 14px; }
+.merge .side small { color: var(--muted); font-size: 12px; }
+@media (max-width: 900px) { .merge .mrow { grid-template-columns: 1fr; } }

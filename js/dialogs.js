@@ -1,6 +1,6 @@
 // Dialogs for adding and changing items in the order of service.
 import { db } from './db.js';
-import { $, el, uid, fold, download, readFile, fmtBytes, blobToDataUrl, dataUrlToBlob } from './util.js';
+import { $, el, uid, fold, today, download, readFile, fmtBytes, blobToDataUrl, dataUrlToBlob } from './util.js';
 import { app, addItem, replaceItem, showNow, refreshSlides, renderItems, renderView, savePlan, saveSettings, newPlan, addPlan, deletePlan, renderPlanSelect, toast, openOutput, pushState } from './app.js';
 import { searchHymns, getHymn, hymnTitle, hymnSlides, hymnOfTheDay, hymnCount } from './hymns.js';
 import { installedBibles, parseRef, getPack, versesFor, refLabel, canonicalRef } from './bible.js';
@@ -145,18 +145,31 @@ async function bibleDialog(existing, index) {
 
 // ---------- songs ----------
 let songCache = null;
-async function allSongs() { if (!songCache) songCache = (await db.all('songs')).sort((a, b) => a.title.localeCompare(b.title)); return songCache; }
+// Every song has a number on this laptop (S1, S2 …). Songs from before numbering get one, in title order.
+async function allSongs() {
+  if (songCache) return songCache;
+  const all = await db.all('songs');
+  let next = nextSongNo(all);
+  const seen = new Set();   // a backup or shared service can bring a number that is already used
+  for (const s of all.slice().sort((a, b) => (a.updated || 0) - (b.updated || 0))) { if (s.no && seen.has(s.no)) s.no = 0; if (s.no) seen.add(s.no); }
+  for (const s of all.filter(x => !x.no).sort((a, b) => a.title.localeCompare(b.title))) { s.no = next++; await db.put('songs', s.id, s); }
+  songCache = all.sort((a, b) => a.no - b.no);
+  return songCache;
+}
+const nextSongNo = (all) => all.reduce((m, s) => Math.max(m, s.no || 0), 0) + 1;
 export function forgetSongs() { songCache = null; }
 export async function searchSongs(q, n = 10) {
   const f = fold(q); if (!f) return [];
   const all = await allSongs();
-  const a = all.filter(s => fold(s.title).includes(f));
-  const b = all.filter(s => !a.includes(s) && fold(s.lyrics).includes(f));
-  return a.concat(b).slice(0, n);
+  const m = String(q).trim().match(/^s(?:ong)?\s*(\d+)$/i);
+  const byNo = m ? all.filter(s => s.no === +m[1]) : [];
+  const a = all.filter(s => !byNo.includes(s) && (fold(s.title).includes(f) || (s.author && fold(s.author).includes(f))));
+  const b = all.filter(s => !byNo.includes(s) && !a.includes(s) && fold(s.lyrics).includes(f));
+  return byNo.concat(a, b).slice(0, n);
 }
 
 async function songDialog(existing, index) {
-  const q = el('input', { type: 'search', placeholder: 'Find a song in your library', autofocus: true });
+  const q = el('input', { type: 'search', placeholder: 'Number (S12), title, words or author', autofocus: true });
   const list = el('div', { class: 'list' });
   const prev = el('div', { class: 'preview' });
   let chosen = existing?.songId || null;
@@ -169,7 +182,7 @@ async function songDialog(existing, index) {
     else if (!res.length) list.append(el('div', { class: 'empty', text: 'No song found.' }));
     if (res.length && !res.find(s => s.id === chosen)) chosen = res[0].id;
     for (const s of res) list.append(el('div', { class: 'li' + (s.id === chosen ? ' sel' : ''), onclick: () => { chosen = s.id; draw(); }, ondblclick: () => { chosen = s.id; $('#dlgFoot .primary').click(); } },
-      el('div', { class: 't' }, s.title, el('small', { text: (s.lyrics || '').replace(/\n+/g, ' / ').slice(0, 120) }))));
+      el('div', { class: 't' }, el('span', { class: 'no', text: 'S' + s.no }), s.title, el('small', { text: (s.author ? s.author + ' · ' : '') + (s.lyrics || '').replace(/\n+/g, ' / ').slice(0, 120) }))));
     const s = res.find(x => x.id === chosen);
     prev.innerHTML = '';
     if (s) for (const p of parseLyrics(s.lyrics, s.repeatChorus)) prev.append(el('div', { class: 'lbl', text: p.label + (p.repeat ? ' (again)' : '') }), el('div', { text: p.lines.join('\n') + '\n' }));
@@ -181,33 +194,151 @@ async function songDialog(existing, index) {
   const editBtns = [
     { label: 'New song', left: true, onClick: async () => { const s = await songEditor(); if (s) { chosen = s.id; } songDialog(chosen ? { type: 'song', songId: chosen } : existing, index); return false; } },
     { label: 'Edit song', onClick: async () => { if (!chosen) return false; await songEditor(await db.get('songs', chosen)); songDialog({ type: 'song', songId: chosen }, index); return false; } },
+    { label: 'Share songs…', left: true, onClick: async () => { await shareSongs(); songDialog(existing, index); return false; } },
   ];
   return modal({ title: 'Songs', body: [el('div', { class: 'row' }, field('Find', q)), list, prev], buttons: [...editBtns, ...itemButtons(make, index)] });
 }
 
+// ---------- share songs (export / import a song file) ----------
+// Songs stay on each laptop. A team shares them by sending a .gbmsongs file (WhatsApp, flash drive…).
+let importLater = null;
+async function shareSongs() {
+  importLater = null;
+  const all = await allSongs();
+  const picks = new Set(all.map(x => x.id));
+  const list = el('div', { class: 'list checks' });
+  for (const x of all) {
+    const c = el('input', { type: 'checkbox', checked: true, onchange: () => { c.checked ? picks.add(x.id) : picks.delete(x.id); } });
+    list.append(el('label', { class: 'li' }, c, el('div', { class: 't' }, el('span', { class: 'no', text: 'S' + x.no }), x.title, el('small', { text: x.author || '' }))));
+  }
+  if (!all.length) list.append(el('div', { class: 'empty', text: 'There are no songs on this laptop yet.' }));
+  const file = el('input', { type: 'file', accept: '.gbmsongs,.json', hidden: true });
+  const r = modal({ title: 'Share songs', body: [
+    el('p', { class: 'help', text: 'Songs are kept on this laptop only. To give them to another media team or laptop, tick the songs and click Export: it saves one file you can send on WhatsApp or copy to a flash drive. On the other laptop, click Import and choose that file.' }),
+    list, file], buttons: [
+    { label: 'Import a song file…', left: true, onClick: () => { file.click(); return false; } },
+    { label: 'Close', value: null },
+    { label: 'Export ticked songs', primary: true, onClick: () => {
+      const songs = all.filter(x => picks.has(x.id)).map(({ id, no, title, author, lyrics, credit, repeatChorus, updated }) => ({ id, no, title, author, lyrics, credit, repeatChorus, updated }));
+      if (!songs.length) { toast('Tick at least one song'); return false; }
+      download('songs-' + today() + '.gbmsongs', JSON.stringify({ format: 'gbm-present-songs', version: 1, exported: new Date().toISOString(), songs }, null, 1), 'application/json');
+      toast(songs.length + ' songs exported'); return false;
+    } }] });
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    let data; try { data = JSON.parse(await f.text()); } catch (e) { toast('This is not a GBM Present song file.'); file.value = ''; return; }
+    file.value = '';
+    importLater = data; [...document.querySelectorAll('#dlgFoot button')].find(b => b.textContent === 'Close')?.click();
+  });
+  await r;
+  if (importLater) { try { toast(await importSongs(importLater)); } catch (e) { toast(e.message); } importLater = null; }
+}
+
+// Merge a song file (or a backup or shared service) into this laptop's songs.
+// Identical songs are skipped. A song with the same title, or the same opening words, but other words
+// or author is a duplicate: the person chooses Keep mine, Take theirs (my number and services stay)
+// or Keep both. New songs keep their number when it is free here, otherwise they get the next free one.
+export async function importSongs(data) {
+  if (!data || !['gbm-present-songs', 'gbm-present-backup', 'gbm-present-plan'].includes(data.format) || !Array.isArray(data.songs)) throw new Error('This is not a GBM Present song file.');
+  const all = await allSongs();
+  const norm = (t) => fold(t).replace(/[^a-z0-9]+/g, ' ').trim();
+  const body = (x) => norm(x.lyrics);
+  const opening = (x) => norm((x.lyrics || '').split('\n').filter(l => l.trim() && !/^(verse|chorus|refrain|bridge|egbe|ègbè)\b/i.test(l.trim())).slice(0, 2).join(' '));
+  const rows = [];
+  let same = 0;
+  for (const x of data.songs) {
+    if (!x || !x.title || !x.lyrics) continue;
+    if (all.some(m => norm(m.title) === norm(x.title) && body(m) === body(x) && (m.author || '') === (x.author || ''))) { same++; continue; }
+    const mine = all.find(m => norm(m.title) === norm(x.title)) || all.find(m => opening(m) && opening(m) === opening(x));
+    if (mine && body(mine) === body(x)) rows.push({ x, mine, kind: 'dup', choice: x.author && !mine.author ? 'theirs' : 'mine', small: true });
+    else rows.push({ x, mine, kind: mine ? 'dup' : 'new', choice: mine ? 'mine' : 'add' });
+  }
+  if (!rows.length) return same ? 'Nothing new: all ' + same + ' songs in the file are already on this laptop.' : 'There are no songs in this file.';
+
+  const fresh = rows.filter(r => r.kind === 'new'), dups = rows.filter(r => r.kind === 'dup');
+  const first = (x) => ((x.lyrics || '').split('\n').find(l => l.trim() && !/^(verse|chorus|refrain|bridge)\b/i.test(l.trim())) || '').slice(0, 70);
+  const body2 = [];
+  if (fresh.length) {
+    body2.push(el('h4', { text: fresh.length + ' new song' + (fresh.length === 1 ? '' : 's') }));
+    const l = el('div', { class: 'list' });
+    const taken = new Set(all.map(m => m.no));
+    for (const r of fresh) {
+      const c = el('input', { type: 'checkbox', checked: true, onchange: () => { r.choice = c.checked ? 'add' : 'skip'; } });
+      const clash = r.x.no && taken.has(r.x.no);
+      l.append(el('label', { class: 'li' }, c, el('div', { class: 't' }, r.x.no ? el('span', { class: 'no', text: 'S' + r.x.no }) : '', r.x.title,
+        el('small', { text: [r.x.author, first(r.x)].filter(Boolean).join(' · ') + (clash ? ' · S' + r.x.no + ' is taken here, so it gets the next free number' : !r.x.no ? ' · gets the next free number' : '') }))));
+    }
+    body2.push(l);
+  }
+  if (dups.length) {
+    body2.push(el('h4', { text: dups.length + ' already here in another form: choose what to keep' }));
+    const l = el('div', { class: 'merge' });
+    for (const r of dups) {
+      const sel = el('select', { onchange: () => { r.choice = sel.value; } },
+        el('option', { value: 'mine', text: 'Keep mine' }),
+        el('option', { value: 'theirs', text: 'Take theirs (keeps my number S' + r.mine.no + ')' }),
+        el('option', { value: 'both', text: 'Keep both (theirs gets a new number)' }));
+      sel.value = r.choice;
+      l.append(el('div', { class: 'mrow' },
+        el('div', { class: 'side' }, el('b', { text: 'Mine: S' + r.mine.no + ' ' + r.mine.title }), el('small', { text: [r.mine.author || 'no author', first(r.mine)].join(' · ') })),
+        el('div', { class: 'side' }, el('b', { text: 'Theirs: ' + (r.x.no ? 'S' + r.x.no + ' ' : '') + r.x.title }), el('small', { text: [r.x.author || 'no author', r.small ? 'same words' : first(r.x)].join(' · ') })),
+        sel));
+    }
+    body2.push(l);
+  }
+  if (same) body2.push(el('p', { class: 'help', text: same + ' more song' + (same === 1 ? ' is' : 's are') + ' exactly the same as here and will be left alone.' }));
+  const ok = await modal({ title: 'Import songs', body: body2, buttons: [{ label: 'Cancel', value: false }, { label: 'Import', primary: true, value: true }], width: 'min(860px, 94vw)' });
+  if (!ok) return 'Import cancelled.';
+
+  const used = new Set(all.map(x => x.no));
+  let next = nextSongNo(all);
+  const free = (n) => { if (n && !used.has(n)) { used.add(n); return n; } while (used.has(next)) next++; used.add(next); return next; };
+  let added = 0, replaced = 0;
+  for (const r of rows) {
+    const x = r.x;
+    if (r.choice === 'theirs') {
+      await db.put('songs', r.mine.id, { ...r.mine, title: x.title, author: x.author || '', lyrics: x.lyrics, credit: x.credit || '', repeatChorus: !!x.repeatChorus, updated: Date.now() });
+      replaced++;
+    } else if (r.choice === 'add' || r.choice === 'both') {
+      const id = !x.id || (await db.get('songs', x.id)) ? uid() : x.id;
+      await db.put('songs', id, { id, no: free(r.choice === 'add' ? x.no : 0), title: x.title, author: x.author || '', lyrics: x.lyrics, credit: x.credit || '', repeatChorus: !!x.repeatChorus, updated: Date.now() });
+      added++;
+    }
+  }
+  forgetSongs(); await refreshSlides();
+  return [added && added + ' added', replaced && replaced + ' replaced with theirs'].filter(Boolean).join(', ') + (added || replaced ? '.' : 'Nothing changed.');
+}
+
 export async function songEditor(song) {
-  const s = song ? { ...song } : { id: uid(), title: '', lyrics: '', credit: '', repeatChorus: false };
+  const s = song ? { ...song } : { id: uid(), no: nextSongNo(await allSongs()), title: '', author: '', lyrics: '', credit: '', repeatChorus: false };
   const title = el('input', { value: s.title, placeholder: 'Song title', autofocus: true });
+  const no = el('input', { type: 'number', min: 1, step: 1, value: s.no || '', style: 'width:90px' });
+  const author = el('input', { value: s.author || '', placeholder: 'e.g. Fanny Crosby, or Traditional (optional)' });
   const lyrics = el('textarea', { rows: 14, placeholder: 'Verse 1\nFirst line of the song\nSecond line\n\nChorus\nChorus words here\n\nVerse 2\n…' });
   lyrics.value = s.lyrics;
-  const credit = el('input', { value: s.credit || '', placeholder: 'Optional: writer, or “Traditional”, or a licence number' });
+  const credit = el('input', { value: s.credit || '', placeholder: 'Optional: © line or the church’s licence number' });
   const rep = el('input', { type: 'checkbox', checked: !!s.repeatChorus });
   const info = el('div', { class: 'help' });
   const upd = () => { const p = parseLyrics(lyrics.value, rep.checked); info.textContent = p.length ? p.length + ' slides: ' + p.map(x => x.label).join(', ') : ''; };
   lyrics.addEventListener('input', upd); rep.addEventListener('change', upd); upd();
   const r = await modal({ title: song ? 'Edit song' : 'New song', body: [
-    el('div', { class: 'row' }, field('Title', title)),
+    el('div', { class: 'row' }, field('Number', no, 'S'), field('Title', title)),
+    el('div', { class: 'row' }, field('Author / writer', author)),
     field('Words', lyrics),
     el('p', { class: 'help' }, 'Leave an empty line between slides. Start a slide with ', el('code', { text: 'Verse 1' }), ', ', el('code', { text: 'Chorus' }), ', ', el('code', { text: 'Bridge' }), ' or ', el('code', { text: 'Ègbè' }), ' on its own line to name it. A slide that is only ', el('code', { text: 'Chorus' }), ' repeats the chorus there.'),
     info,
     el('div', { class: 'row' }, el('label', { class: 'inline' }, rep, 'Sing the chorus after every verse')),
-    el('div', { class: 'row' }, field('Credit line (shown small, optional)', credit)),
+    el('div', { class: 'row' }, field('Copyright or licence (shown small with the author, optional)', credit)),
   ], buttons: [
     ...(song ? [{ label: 'Delete song', danger: true, left: true, onClick: async () => { if (!confirm('Delete “' + s.title + '” from the song library?')) return false; await db.del('songs', s.id); forgetSongs(); return null; } }] : []),
     { label: 'Cancel', value: null },
     { label: 'Save song', primary: true, onClick: async () => {
       if (!title.value.trim()) { title.focus(); toast('Give the song a title'); return false; }
-      Object.assign(s, { title: title.value.trim(), lyrics: lyrics.value, credit: credit.value.trim(), repeatChorus: rep.checked, updated: Date.now() });
+      const n = parseInt(no.value, 10), all = await allSongs();
+      if (!(n > 0)) { no.focus(); toast('Give the song a number'); return false; }
+      const clash = all.find(x => x.no === n && x.id !== s.id);
+      if (clash) { no.focus(); toast('S' + n + ' is already “' + clash.title + '”. The next free number is ' + nextSongNo(all) + '.'); return false; }
+      Object.assign(s, { no: n, title: title.value.trim(), author: author.value.trim(), lyrics: lyrics.value, credit: credit.value.trim(), repeatChorus: rep.checked, updated: Date.now() });
       await db.put('songs', s.id, s); forgetSongs(); await refreshSlides(); return s;
     } }] });
   return r || null;
