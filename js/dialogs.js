@@ -1,6 +1,6 @@
 // Dialogs for adding and changing items in the order of service.
 import { db } from './db.js';
-import { $, el, uid, fold, today, download, readFile, fmtBytes, blobToDataUrl, dataUrlToBlob } from './util.js';
+import { $, el, uid, fold, squash, today, download, readFile, fmtBytes, blobToDataUrl, dataUrlToBlob } from './util.js';
 import { app, addItem, replaceItem, showNow, refreshSlides, renderItems, renderView, savePlan, saveSettings, newPlan, addPlan, deletePlan, renderPlanSelect, toast, openOutput, pushState } from './app.js';
 import { searchHymns, getHymn, hymnTitle, hymnSlides, hymnOfTheDay, hymnCount } from './hymns.js';
 import { installedBibles, parseRef, getPack, versesFor, refLabel, canonicalRef } from './bible.js';
@@ -165,7 +165,9 @@ export async function searchSongs(q, n = 10) {
   const byNo = m ? all.filter(s => s.no === +m[1]) : [];
   const a = all.filter(s => !byNo.includes(s) && (fold(s.title).includes(f) || (s.author && fold(s.author).includes(f))));
   const b = all.filter(s => !byNo.includes(s) && !a.includes(s) && fold(s.lyrics).includes(f));
-  return byNo.concat(a, b).slice(0, n);
+  const sq = squash(q);
+  const c = sq.length < 4 ? [] : all.filter(s => !byNo.includes(s) && !a.includes(s) && !b.includes(s) && squash(s.title + ' ' + s.lyrics).includes(sq));
+  return byNo.concat(a, b, c).slice(0, n);
 }
 
 async function songDialog(existing, index) {

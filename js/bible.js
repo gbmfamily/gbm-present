@@ -1,6 +1,6 @@
 // Bibles: packs downloaded once from this site and kept on this computer, plus the reference reader.
 import { db } from './db.js';
-import { fold } from './util.js';
+import { fold, squash } from './util.js';
 
 export const CODES = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV'.split(' ');
 export const EN = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Songs','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
@@ -213,7 +213,7 @@ function indexFor(id, pack) {
   const rows = [];
   (pack.books || []).forEach((b, bi) => {
     if (!b) return;
-    b.chapters.forEach((ch, ci) => (ch || []).forEach((t, vi) => { if (t) rows.push({ b: bi, c: ci + 1, v: vi + 1, f: ' ' + fold(t) + ' ' }); }));
+    b.chapters.forEach((ch, ci) => (ch || []).forEach((t, vi) => { if (t) rows.push({ b: bi, c: ci + 1, v: vi + 1, f: ' ' + fold(t) + ' ', s: squash(t) }); }));
   });
   textIndex.set(id, rows);
   return rows;
@@ -231,6 +231,8 @@ export async function searchVerses(id, q, limit = 6) {
   for (const r of rows) { if (r.f.includes(phrase)) { add(r); if (out.length >= limit) break; } }
   if (out.length < limit) for (const r of rows) { if (r.f.includes(loose)) { add(r); if (out.length >= limit) break; } }
   if (out.length < limit && words.length > 1) for (const r of rows) { if (words.every(w => r.f.includes(' ' + w))) { add(r); if (out.length >= limit) break; } }
+  const sq = squash(q);   // joined or split words: “fiyin fun” finds “fi iyin fun”
+  if (out.length < limit && sq.length >= 5) for (const r of rows) { if (r.s.includes(sq)) { add(r); if (out.length >= limit) break; } }
   return out.map(r => {
     const ref = { book: r.b, segs: [{ c: r.c, v1: r.v, v2: r.v }] };
     return { ref, text: p.books[r.b].chapters[r.c - 1][r.v - 1], label: refLabel(p, ref, [{ c: r.c, v: r.v }]) };

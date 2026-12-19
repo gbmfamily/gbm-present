@@ -19,6 +19,10 @@ export function el(tag, attrs = {}, ...kids) {
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // Fold text for searching: lower case, no accents, under-dots or punctuation (same idea as the hymns site).
+// Looser than fold, for Yorùbá spelling: no spaces and no doubled letters, so “Fiyin fun”,
+// “Fi iyin fun” and “F’iyin fun” all become “fiyinfun”.
+export function squash(s) { return fold(s).replace(/ /g, '').replace(/(.)\1+/g, '$1'); }
+
 export function fold(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[ƙ]/g, 'k').replace(/[ɗ]/g, 'd').replace(/[ɓ]/g, 'b')

@@ -1,6 +1,6 @@
 // The hymn book, taken from the church hymns site (hymns.gbmfamily.org) and kept on this computer.
 import { db } from './db.js';
-import { fold } from './util.js';
+import { fold, squash } from './util.js';
 
 export const DEFAULT_API = 'https://hymns.gbmfamily.org/api/';
 let list = null;   // [{ number, title, first_line, words, h }]
@@ -12,6 +12,8 @@ export async function loadHymns() {
     number: h.number, h,
     titleFold: fold([h.title?.en, h.title?.yo, h.first_line?.en, h.first_line?.yo].join(' ')),
     words: fold(h.stanzas.map(s => [...(s.en || []), ...(s.yo || [])].join(' ')).join(' ')),
+    titleSq: squash([h.title?.en, h.title?.yo, h.first_line?.en, h.first_line?.yo].join(' ')),
+    sq: squash([h.title?.en, h.title?.yo, h.first_line?.en, h.first_line?.yo].join(' ') + ' ' + h.stanzas.map(s => [...(s.en || []), ...(s.yo || [])].join(' ')).join(' ')),
   }));
   return list.length;
 }
@@ -46,8 +48,13 @@ export function searchHymns(q, limit = 30) {
   if (num) { const h = getHymn(num[1]); if (h) out.push(h); }
   const f = fold(q);
   if (!f || num) return out;
-  for (const x of list) if (x.titleFold.includes(f)) { out.push(x.h); if (out.length >= limit) return out; }
-  for (const x of list) if (!out.includes(x.h) && x.words.includes(f)) { out.push(x.h); if (out.length >= limit) break; }
+  const sq = squash(q), loose = sq.length >= 4;
+  const add = (x) => { if (out.length < limit && !out.includes(x.h)) out.push(x.h); };
+  // Title first, then words; each first as typed, then with joined or split words (Yorùbá spelling).
+  for (const x of list) if (x.titleFold.includes(f)) add(x);
+  if (loose) for (const x of list) if (x.titleSq.includes(sq)) add(x);
+  for (const x of list) if (x.words.includes(f)) add(x);
+  if (loose) for (const x of list) if (x.sq.includes(sq)) add(x);
   return out;
 }
 

@@ -3,7 +3,7 @@ import { keepAwake } from './awake.js';
 import * as D2 from './bible.js';
 import { db } from './db.js';
 import { bus } from './bus.js';
-import { $, $$, el, uid, debounce, today, fold } from './util.js';
+import { $, $$, el, uid, debounce, today, fold, squash } from './util.js';
 import { DEFAULT_THEME, renderSlide } from './render.js';
 import { icon, iconEl } from './icons.js';
 import { loadHymns, hymnCount, hymnMeta, downloadHymns, searchHymns, hymnTitle, DEFAULT_API } from './hymns.js';
@@ -12,7 +12,7 @@ import { TYPES, itemTitle, itemSlides, armCountdown, slidePlainText } from './it
 import * as D from './dialogs.js';
 import * as S from './settings.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 
 export const DEFAULT_SETTINGS = {
   theme: { ...DEFAULT_THEME },
@@ -419,7 +419,7 @@ function keys() {
 let results = [], sel = 0, lastQ = null;
 let searchP = null;
 // The line of a hymn or song that holds the words searched for, shown under the result.
-function matchLine(lines, q) { const f = fold(q); if (f.length < 3 || /^\d+$/.test(f)) return ''; const l = lines.find(x => fold(x).includes(f)); return l ? '“' + l.trim().replace(/^[“”"‘']+|[“”"‘’',;:]+$/g, '') + '”' : ''; }
+function matchLine(lines, q) { const f = fold(q); if (f.length < 3 || /^\d+$/.test(f)) return ''; const sq = squash(q); const l = lines.find(x => fold(x).includes(f)) || (sq.length >= 4 && lines.find(x => squash(x).includes(sq))); return l ? '“' + l.trim().replace(/^[“”"‘']+|[“”"‘’',;:]+$/g, '') + '”' : ''; }
 function runSearch() { searchP = doSearch(); return searchP; }
 async function doSearch() {
   const q = $('#q').value.trim();
