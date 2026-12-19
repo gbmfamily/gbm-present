@@ -1,0 +1,134 @@
+{
+ "bibles": [
+  {
+   "id": "kjv",
+   "abbr": "KJV",
+   "name": "King James Version",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "kjv.json",
+   "bytes": 4215725
+  },
+  {
+   "id": "bsb",
+   "abbr": "BSB",
+   "name": "Berean Standard Bible",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "bsb.json",
+   "bytes": 3951773
+  },
+  {
+   "id": "web",
+   "abbr": "WEB",
+   "name": "World English Bible",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "web.json",
+   "bytes": 4105561
+  },
+  {
+   "id": "bbe",
+   "abbr": "BBE",
+   "name": "Bible in Basic English",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "bbe.json",
+   "bytes": 4244204
+  },
+  {
+   "id": "lsv",
+   "abbr": "LSV",
+   "name": "Literal Standard Version",
+   "lang": "en",
+   "license": "CC BY-SA 4.0",
+   "credit": "LSV © 2020 Covenant Press, CC BY-SA 4.0",
+   "file": "lsv.json",
+   "bytes": 4196902
+  },
+  {
+   "id": "fbv",
+   "abbr": "FBV",
+   "name": "Free Bible Version",
+   "lang": "en",
+   "license": "CC BY-SA 4.0",
+   "credit": "FBV © 2018 Dr. Jonathan Gallagher, CC BY-SA 4.0",
+   "file": "fbv.json",
+   "bytes": 4059032
+  },
+  {
+   "id": "ylt",
+   "abbr": "YLT",
+   "name": "Young's Literal Translation",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "ylt.json",
+   "bytes": 4221105
+  },
+  {
+   "id": "dby",
+   "abbr": "DBY",
+   "name": "Darby Translation",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "dby.json",
+   "bytes": 4162002
+  },
+  {
+   "id": "wbs",
+   "abbr": "WBS",
+   "name": "Noah Webster Bible",
+   "lang": "en",
+   "license": "Public domain",
+   "credit": "",
+   "file": "wbs.json",
+   "bytes": 4182497
+  },
+  {
+   "id": "oycb",
+   "abbr": "OYCB",
+   "name": "Bíbélì Mímọ́ ní Èdè Yorùbá Òde-Òní (Biblica® Open Yoruba Contemporary Bible)",
+   "lang": "yo",
+   "license": "CC BY-SA 4.0",
+   "credit": "Biblica® Open Yoruba Contemporary Bible™ © 2009, 2017 Biblica, Inc. Used under CC BY-SA 4.0. Free at open.bible. Biblica® is a trademark of Biblica, Inc.",
+   "file": "oycb.json",
+   "bytes": 5395779
+  },
+  {
+   "id": "ohcb",
+   "abbr": "OHCB",
+   "name": "Littafi Mai Tsarki (Biblica® Open Hausa Contemporary Bible)",
+   "lang": "ha",
+   "license": "CC BY-SA 4.0",
+   "credit": "Biblica® Open Hausa Contemporary Bible™ © 2009, 2020 Biblica, Inc. Used under CC BY-SA 4.0. Free at open.bible. Biblica® is a trademark of Biblica, Inc.",
+   "file": "ohcb.json",
+   "bytes": 4006166
+  },
+  {
+   "id": "oicb",
+   "abbr": "OICB",
+   "name": "Baịbụl Nsọ (Biblica® Open Igbo Contemporary Bible)",
+   "lang": "ig",
+   "license": "CC BY-SA 4.0",
+   "credit": "Biblica® Open Igbo Contemporary Bible™ © 2020 Biblica, Inc. Used under CC BY-SA 4.0. Free at open.bible. Biblica® is a trademark of Biblica, Inc.",
+   "file": "oicb.json",
+   "bytes": 5114370
+  },
+  {
+   "id": "lsg",
+   "abbr": "LSG",
+   "name": "Louis Segond 1910",
+   "lang": "fr",
+   "license": "Public domain",
+   "credit": "",
+   "file": "lsg.json",
+   "bytes": 4382073
+  }
+ ]
+}

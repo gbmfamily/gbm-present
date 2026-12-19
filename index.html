@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GBM Present</title>
+<meta name="description" content="Grace Bible Mission presentation app for church media teams: hymns, Bibles, songs and the order of service on the projector.">
+<meta name="theme-color" content="#0a1019">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/output.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="app">
+<header class="top">
+  <div class="brand"><img src="icons/logo.jpg" alt=""><span>GBM <b>Present</b></span></div>
+  <div class="search">
+    <span data-icon="search" class="search-ico"></span>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Hymn number or words, John 3:16, Johanu 3:16, song title…">
+    <kbd class="search-kbd">/</kbd>
+    <div id="results" class="results" hidden></div>
+  </div>
+  <nav class="outs">
+    <button id="btnProjector" class="out-btn" title="Open the projector window on the second screen"><span data-icon="projector"></span>Projector<i class="dot"></i></button>
+    <button id="btnStage" class="out-btn" title="Screen for the choir or preacher: current words, what is next, the time"><span data-icon="stage"></span>Stage<i class="dot"></i></button>
+    <button id="btnLower" class="out-btn" title="Words along the bottom, for the livestream (capture this window in OBS)"><span data-icon="live"></span>Livestream<i class="dot"></i></button>
+    <button id="btnSettings" class="icon-btn" title="Settings, Bibles, hymn book, backup, help"><span data-icon="gear"></span></button>
+  </nav>
+</header>
+
+<main class="layout">
+  <section class="panel plan" aria-label="Order of service">
+    <div class="plan-head">
+      <div class="plan-pick">
+        <small>Order of service</small>
+        <select id="planSel" aria-label="Choose a service"></select>
+      </div>
+      <button id="planMenu" class="icon-btn" title="New, rename, copy, share or delete this service"><span data-icon="more"></span></button>
+    </div>
+    <ol id="items" class="items"></ol>
+    <div class="add">
+      <div class="add-grid" id="addGrid"></div>
+    </div>
+  </section>
+
+  <section class="panel slides" aria-label="Slides">
+    <div class="item-head">
+      <div class="item-title"><span id="itemIcon" class="chip"></span><h2 id="itemTitle">Choose something from the order of service</h2></div>
+      <div id="itemTools" class="item-tools"></div>
+    </div>
+    <div id="slideGrid" class="grid"></div>
+  </section>
+
+  <section class="panel live" aria-label="Live">
+    <div class="live-head"><span class="live-tag"><i></i>LIVE</span><span id="liveLabel">Nothing on screen yet</span></div>
+    <div class="monitor"><iframe id="monitor" src="output.html?mode=preview" title="What the projector shows" tabindex="-1"></iframe></div>
+    <div class="controls">
+      <button id="btnPrev" class="ctl" title="Previous (← or Page Up)"><span data-icon="prev"></span>Back</button>
+      <button id="btnNext" class="ctl primary" title="Next (→, Space or Page Down)">Next<span data-icon="next"></span></button>
+    </div>
+    <div class="controls three">
+      <button id="btnBlack" class="toggle" title="Black screen (B)"><span data-icon="black"></span>Black<kbd>B</kbd></button>
+      <button id="btnLogo" class="toggle" title="Church logo (L)"><span data-icon="logo"></span>Logo<kbd>L</kbd></button>
+      <button id="btnClear" class="toggle" title="Hide the words, keep the background (C)"><span data-icon="clear"></span>Clear<kbd>C</kbd></button>
+    </div>
+    <div id="videoCtl" class="controls three" hidden>
+      <button data-v="play"><span data-icon="play"></span>Play</button><button data-v="pause"><span data-icon="pause"></span>Pause</button><button data-v="restart"><span data-icon="restart"></span>Restart</button>
+    </div>
+    <div class="next"><div class="next-h">Up next</div><div id="nextText" class="next-text">—</div></div>
+    <div class="stage-msg">
+      <input id="stageMsg" placeholder="Message to the stage screen" maxlength="80">
+      <button id="stageSend" class="icon-btn" title="Send to the stage screen"><span data-icon="send"></span></button><button id="stageClear" class="icon-btn" title="Remove the message"><span data-icon="x"></span></button>
+    </div>
+    <div id="status" class="status"></div>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog" class="dlg"><header><h3 id="dlgTitle"></h3><button value="cancel" class="icon-btn x" title="Close"><span data-icon="x"></span></button></header><div id="dlgBody" class="dlg-body"></div><footer id="dlgFoot"></footer></form></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
