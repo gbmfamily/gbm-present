@@ -11,7 +11,7 @@ The same guide is inside the app: Settings → How to use.
 ## During the service
 - Click a slide to show it. **→** or **Space** next, **←** back. At the end of an item, Next moves on to the next item.
 - **1–9** jump to that verse of the hymn. **B** black, **L** logo, **C** hide words (press again to bring them back).
-- **/** to search: hymn number or words, song, or a Bible reference (`Jn 3 16`, `Johanu 3:16`, `Ps 23`).
+- **/** to search everything at once: a hymn number, a song number (`S12`), a Bible reference (`Jn 3 16`, `Johanu 3:16`, `Ps 23`), or any words from a hymn, a song or a Bible verse (`so loved the world`, `Olúwa ni olùṣọ́`).
   **Enter** shows it at once, **Shift+Enter** adds it to the service.
 - A wireless presenter clicker works for next and back.
 

@@ -1,4 +1,5 @@
 // Projector, stage, livestream and preview windows. They only show what the control screen sends.
+import { keepAwake } from './awake.js';
 import { bus } from './bus.js';
 import { renderSlide, fmtCountdown } from './render.js';
 import { slidePlainText } from './items.js';
@@ -103,3 +104,5 @@ layoutPreview();
 if (mode === 'stage') { clock(); setInterval(clock, 1000); }
 addEventListener('beforeunload', () => bus.send({ t: 'bye', mode }));
 bus.send({ t: 'hello', mode });
+
+keepAwake();

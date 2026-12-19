@@ -17,7 +17,7 @@
   <div class="brand"><img src="icons/logo.jpg" alt=""><span>GBM <b>Present</b></span></div>
   <div class="search">
     <span data-icon="search" class="search-ico"></span>
-    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Hymn number or words, John 3:16, Johanu 3:16, song title…">
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search anything: hymn 330, song S12, John 3:16, or words like “so loved the world”">
     <kbd class="search-kbd">/</kbd>
     <div id="results" class="results" hidden></div>
   </div>
@@ -78,6 +78,12 @@
 
 <dialog id="dlg"><form method="dialog" class="dlg"><header><h3 id="dlgTitle"></h3><button value="cancel" class="icon-btn x" title="Close"><span data-icon="x"></span></button></header><div id="dlgBody" class="dlg-body"></div><footer id="dlgFoot"></footer></form></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+if (location.protocol === 'file:') document.body.innerHTML = '<div style="max-width:620px;margin:12vh auto;padding:28px 32px;background:#0f1724;border:1px solid #26354d;border-radius:14px;color:#e6edf6;font:16px/1.6 Inter,system-ui,sans-serif">' +
+  '<h1 style="font:700 26px Barlow Condensed,sans-serif;margin:0 0 10px">This is the app itself, not the setup page</h1>' +
+  '<p>GBM Present only runs from its web address (present.gbmfamily.org), not from a file on this computer.</p>' +
+  '<p><b>To set it up:</b> go back to the unzipped folder, open the <b>admin</b> folder and double-click <b>index.html</b> there. That is the console, where you paste the GitHub key.</p></div>';
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

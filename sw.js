@@ -1,10 +1,10 @@
 // Keeps the app itself on this computer so it opens without internet.
 // Hymns and Bibles are saved separately (in the browser's database), not here.
-const VERSION = 'gbm-present-1.1.0';
+const VERSION = 'gbm-present-1.2.0';
 const FILES = [
   './', 'index.html', 'output.html', 'manifest.webmanifest',
   'css/app.css', 'css/output.css', 'fonts/fonts.css',
-  'js/app.js', 'js/bible.js', 'js/bus.js', 'js/calendar.js', 'js/db.js', 'js/dialogs.js', 'js/hymns.js', 'js/icons.js', 'js/items.js', 'js/output.js', 'js/render.js', 'js/settings.js', 'js/util.js',
+  'js/app.js', 'js/awake.js', 'js/bible.js', 'js/bus.js', 'js/calendar.js', 'js/db.js', 'js/dialogs.js', 'js/hymns.js', 'js/icons.js', 'js/items.js', 'js/output.js', 'js/render.js', 'js/settings.js', 'js/util.js',
   'icons/favicon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.jpg',
   'bibles/index.json',
   'fonts/barlow-condensed-600-latin.woff2', 'fonts/barlow-condensed-600-latin-ext.woff2', 'fonts/barlow-condensed-600-vietnamese.woff2',

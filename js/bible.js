@@ -203,3 +203,36 @@ export function bibleSlides(packs2, ref, opts = {}) {
     return { kind: 'bible', label: g[0].c + ':' + g[0].v + (g.length > 1 ? '–' + g[g.length - 1].v : ''), blocks, footer, kicker, sub, credit, stack: !!opts.stack };
   });
 }
+
+// ---------- find a verse by its words ----------
+// Each Bible gets a folded copy of its text in memory the first time it is searched (about a
+// quarter of a second), so later searches are instant. Exact phrase first, then verses with all the words.
+const textIndex = new Map();
+function indexFor(id, pack) {
+  if (textIndex.has(id)) return textIndex.get(id);
+  const rows = [];
+  (pack.books || []).forEach((b, bi) => {
+    if (!b) return;
+    b.chapters.forEach((ch, ci) => (ch || []).forEach((t, vi) => { if (t) rows.push({ b: bi, c: ci + 1, v: vi + 1, f: ' ' + fold(t) + ' ' }); }));
+  });
+  textIndex.set(id, rows);
+  return rows;
+}
+export async function warmVerseSearch(id) { const p = await getPack(id); if (p) indexFor(id, p); }
+export async function searchVerses(id, q, limit = 6) {
+  const f = fold(q);
+  const words = f.split(' ').filter(w => w.length > 1);
+  if (f.length < 4 || !words.length) return [];
+  const p = await getPack(id); if (!p) return [];
+  const rows = indexFor(id, p);
+  const phrase = ' ' + f + ' ', loose = f;
+  const out = [], seen = new Set();
+  const add = (r) => { if (seen.has(r)) return; seen.add(r); out.push(r); };
+  for (const r of rows) { if (r.f.includes(phrase)) { add(r); if (out.length >= limit) break; } }
+  if (out.length < limit) for (const r of rows) { if (r.f.includes(loose)) { add(r); if (out.length >= limit) break; } }
+  if (out.length < limit && words.length > 1) for (const r of rows) { if (words.every(w => r.f.includes(' ' + w))) { add(r); if (out.length >= limit) break; } }
+  return out.map(r => {
+    const ref = { book: r.b, segs: [{ c: r.c, v1: r.v, v2: r.v }] };
+    return { ref, text: p.books[r.b].chapters[r.c - 1][r.v - 1], label: refLabel(p, ref, [{ c: r.c, v: r.v }]) };
+  });
+}

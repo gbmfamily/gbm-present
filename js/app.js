@@ -1,7 +1,9 @@
 // GBM Present: the control screen.
+import { keepAwake } from './awake.js';
+import * as D2 from './bible.js';
 import { db } from './db.js';
 import { bus } from './bus.js';
-import { $, $$, el, uid, debounce, today } from './util.js';
+import { $, $$, el, uid, debounce, today, fold } from './util.js';
 import { DEFAULT_THEME, renderSlide } from './render.js';
 import { icon, iconEl } from './icons.js';
 import { loadHymns, hymnCount, hymnMeta, downloadHymns, searchHymns, hymnTitle, DEFAULT_API } from './hymns.js';
@@ -10,7 +12,7 @@ import { TYPES, itemTitle, itemSlides, armCountdown, slidePlainText } from './it
 import * as D from './dialogs.js';
 import * as S from './settings.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 export const DEFAULT_SETTINGS = {
   theme: { ...DEFAULT_THEME },
@@ -415,12 +417,16 @@ function keys() {
 
 // ---------- search ----------
 let results = [], sel = 0, lastQ = null;
-async function runSearch() {
+let searchP = null;
+// The line of a hymn or song that holds the words searched for, shown under the result.
+function matchLine(lines, q) { const f = fold(q); if (f.length < 3 || /^\d+$/.test(f)) return ''; const l = lines.find(x => fold(x).includes(f)); return l ? '“' + l.trim().replace(/^[“”"‘']+|[“”"‘’',;:]+$/g, '') + '”' : ''; }
+function runSearch() { searchP = doSearch(); return searchP; }
+async function doSearch() {
   const q = $('#q').value.trim();
   lastQ = q;
   const box = $('#results');
-  results = [];
-  if (!q) { box.hidden = true; return; }
+  const res = [];
+  if (!q) { results = res; box.hidden = true; return; }
   const ref = parseRef(q);
   const bibles = await installedBibles();
   const ver = bibles.find(b => b.id === app.settings.bibleDefault) || bibles[0];
@@ -431,16 +437,32 @@ async function runSearch() {
       for (const b of [ver, ...bibles.filter(x => x.id !== ver.id).slice(0, 3)]) {
         const pk = await getPack(b.id); const vv = versesFor(pk, ref);
         if (!vv.length) continue;
-        results.push({ grp: 'Bible', title: refLabel(pk, ref, vv) + ' · ' + b.abbr, sub: vv[0].text, item: { type: 'bible', ref: canonicalRef(ref), version: b.id, parallel: b.id === ver.id ? app.settings.bibleParallel || '' : '' } });
+        res.push({ grp: 'Bible', title: refLabel(pk, ref, vv) + ' · ' + b.abbr, sub: vv[0].text, item: { type: 'bible', ref: canonicalRef(ref), version: b.id, parallel: b.id === ver.id ? app.settings.bibleParallel || '' : '' } });
+      }
+    }
+  }
+  // A few words from a verse: search the default Bible, then the others if it finds little.
+  const verseRes = [];
+  if (!res.some(r => r.grp === 'Bible') && ver && fold(q).length >= 4 && !/^\d+$/.test(q)) {
+    let found = 0;
+    for (const b of [ver, ...bibles.filter(x => x.id !== ver.id)]) {
+      if (found >= 4 || q !== lastQ) break;
+      for (const h of await D2.searchVerses(b.id, q, 6 - found)) {
+        found++;
+        verseRes.push({ grp: 'Bible verses', title: h.label + ' · ' + b.abbr, sub: h.text, item: { type: 'bible', ref: canonicalRef(h.ref), version: b.id, parallel: b.id === ver.id ? app.settings.bibleParallel || '' : '' } });
       }
     }
   }
   for (const h of searchHymns(q, 12)) {
     const other = app.settings.hymnLead === 'en' ? 'yo' : 'en';
-    results.push({ grp: 'Hymns', title: h.number + ' · ' + hymnTitle(h, app.settings.hymnLead), sub: (h.title && h.title[other]) || '', item: { type: 'hymn', number: h.number } });
+    const lines = (h.stanzas || []).flatMap(st => [...(st.yo || []), ...(st.en || [])]);
+    res.push({ grp: 'Hymns', title: h.number + ' · ' + hymnTitle(h, app.settings.hymnLead), sub: matchLine(lines, q) || (h.title && h.title[other]) || '', item: { type: 'hymn', number: h.number } });
   }
   const songs = await D.searchSongs(q, 8);
-  for (const s of songs) results.push({ grp: 'Songs', title: (s.no ? 'S' + s.no + ' · ' : '') + s.title, sub: (s.lyrics || '').split('\n').find(l => l.trim() && !/^\[?(verse|chorus)/i.test(l)) || '', item: { type: 'song', songId: s.id } });
+  for (const s of songs) res.push({ grp: 'Songs', title: (s.no ? 'S' + s.no + ' · ' : '') + s.title, sub: matchLine((s.lyrics || '').split('\n'), q) || [s.author, (s.lyrics || '').split('\n').find(l => l.trim() && !/^\[?(verse|chorus)/i.test(l))].filter(Boolean).join(' · '), item: { type: 'song', songId: s.id } });
+  if (q !== lastQ) return;   // a newer search has started
+  res.push(...verseRes);
+  results = res;
   sel = 0;
   box.innerHTML = '';
   if (!results.length) {
@@ -473,7 +495,7 @@ function search() {
   q.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, results.length - 1); markSel(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); markSel(); }
-    else if (e.key === 'Enter') { e.preventDefault(); const sh = e.shiftKey; if (lastQ === q.value.trim()) pick(sel, sh); else runSearch().then(() => pick(sel, sh)); }
+    else if (e.key === 'Enter') { e.preventDefault(); const sh = e.shiftKey; if (lastQ === q.value.trim()) (searchP || Promise.resolve()).then(() => pick(sel, sh)); else runSearch().then(() => pick(sel, sh)); }
     else if (e.key === 'Escape') { q.value = ''; $('#results').hidden = true; q.blur(); }
   });
 }
@@ -535,6 +557,8 @@ async function start() {
   if (!hymnCount() && !(await installedBibles()).length) S.openSetup();
   else backgroundRefresh();
   registerSW();
+  // Prepare word search in the main Bible while the laptop is idle.
+  setTimeout(async () => { const bs = await installedBibles(); const v = bs.find(b => b.id === app.settings.bibleDefault) || bs[0]; if (v) D2.warmVerseSearch(v.id); }, 3000);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 
@@ -565,3 +589,5 @@ function registerSW() {
 }
 
 start().catch(e => { console.error(e); document.body.prepend(el('div', { style: 'background:#e84118;color:#fff;padding:10px', text: 'GBM Present could not start: ' + e.message })); });
+
+keepAwake();

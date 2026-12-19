@@ -182,6 +182,7 @@ async function screens() {
   }
   out.append(
     el('p', { text: 'Before service: connect the projector, press the Windows key + P and choose “Extend” (not “Duplicate”). Then click Projector at the top. The first time, Chrome or Edge asks to “manage windows on all your displays”: click Allow.' }),
+    el('p', { text: 'While GBM Present is open, it keeps the laptop screen and the projector from going to sleep. Keep the laptop plugged in and the lid open: closing the lid can still put Windows to sleep.' }),
     el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', text: 'Find screens', onclick: find })), info,
     el('h4', { text: 'If the words do not fill the projector' }),
     el('p', { class: 'help', text: 'Click once on the projector picture (or the white button on it), or press F11 there. If the window opened on the laptop instead, drag it onto the projector and press F11. Double-click the projector window to leave full screen.' }),
